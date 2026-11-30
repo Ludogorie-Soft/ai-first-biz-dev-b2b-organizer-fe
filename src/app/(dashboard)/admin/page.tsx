@@ -16,7 +16,14 @@ import {
   setAdminMailboxWarmup,
   resumeAdminMailbox,
 } from '@/lib/api'
-import { pauseReasonText, pausedSinceText, type MailboxPauseInfo } from '@/lib/mailboxPause'
+import {
+  BOUNCE_COOLDOWN_DAY_OPTIONS,
+  cooldownDaysOf,
+  pauseReasonText,
+  pausedSinceText,
+  resumesAtText,
+  type MailboxPauseInfo,
+} from '@/lib/mailboxPause'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { queryKeys } from '@/lib/queryKeys'
 import { useTranslations } from '@/hooks/useTranslations'
@@ -43,6 +50,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 interface PendingMailbox {
   id: string
@@ -86,6 +100,7 @@ export default function AdminPage() {
   const [editMailbox, setEditMailbox] = useState<MailboxLimit | null>(null)
   const [warmupTarget, setWarmupTarget] = useState<{ id: string; email: string; warmedUp: boolean } | null>(null)
   const [resumeTarget, setResumeTarget] = useState<MailboxLimit | null>(null)
+  const [cooldownDays, setCooldownDays] = useState(String(1))
 
   // Pending mailboxes
   const { data: pendingData, isLoading: pendingLoading } = useQuery({
@@ -166,11 +181,13 @@ export default function AdminPage() {
   })
 
   const resumeMutation = useMutation({
-    mutationFn: (id: string) => resumeAdminMailbox(id),
-    onSuccess: (result: { rescheduled_jobs?: number }) => {
+    mutationFn: ({ id, cooldownDays: days }: { id: string; cooldownDays: number }) =>
+      resumeAdminMailbox(id, days),
+    onSuccess: (result: { resume_at?: string }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.mailboxLimits })
       queryClient.invalidateQueries({ queryKey: queryKeys.mailboxes.all })
-      toast.success(t['admin.resumed'].replace('{count}', String(result?.rescheduled_jobs ?? 0)))
+      const date = result?.resume_at ? new Date(result.resume_at).toLocaleString() : ''
+      toast.success(t['admin.resumed'].replace('{date}', date))
       setResumeTarget(null)
     },
     onError: () => toast.error(t['common.error']),
@@ -182,6 +199,19 @@ export default function AdminPage() {
     setEditMailbox(mb)
     reset({ daily_email_limit: mb.daily_email_limit, weekly_email_limit: mb.weekly_email_limit })
   }
+
+  function openResume(mb: MailboxLimit) {
+    setCooldownDays(String(cooldownDaysOf(mb)))
+    setResumeTarget(mb)
+  }
+
+  const cooldownCount = Number(cooldownDays)
+  const resumeWaitLabel = (count: number) =>
+    (count === 1 ? t['admin.resumeWaitDay'] : t['admin.resumeWaitDays']).replace('{count}', String(count))
+  const resumeButtonLabel =
+    cooldownCount === 1
+      ? t['admin.resumeInDay'].replace('{count}', cooldownDays)
+      : t['admin.resumeInDays'].replace('{count}', cooldownDays)
 
   return (
     <div>
@@ -209,11 +239,12 @@ export default function AdminPage() {
                     <span className="font-medium">{t['mailboxPause.reasonLabel']}</span> {pauseReasonText(mb, t)}{' '}
                     {pausedSinceText(mb, t)}
                   </p>
+                  {resumesAtText(mb, t) && <p>{resumesAtText(mb, t)}</p>}
                 </div>
                 <Button
                   size="sm"
                   className="flex-shrink-0 bg-indigo-600 text-white hover:bg-indigo-700"
-                  onClick={() => setResumeTarget(mb)}
+                  onClick={() => openResume(mb)}
                 >
                   {t['admin.resume']}
                 </Button>
@@ -468,6 +499,30 @@ export default function AdminPage() {
                 {pauseReasonText(resumeTarget, t)}
               </p>
               <p>{t['admin.resumeConfirmDesc'].replace('{email}', resumeTarget.email)}</p>
+              {resumesAtText(resumeTarget, t) && (
+                <p className="text-slate-700">{resumesAtText(resumeTarget, t)}</p>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="bounce-cooldown">{t['admin.resumeWaitLabel']}</Label>
+                <Select
+                  value={cooldownDays}
+                  onValueChange={(value) => {
+                    if (typeof value === 'string') setCooldownDays(value)
+                  }}
+                >
+                  <SelectTrigger id="bounce-cooldown" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {BOUNCE_COOLDOWN_DAY_OPTIONS.map((days) => (
+                      <SelectItem key={days} value={String(days)}>
+                        {resumeWaitLabel(days)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-slate-500">{t['admin.resumeWaitHint']}</p>
+              </div>
             </div>
           )}
           <DialogFooter>
@@ -477,9 +532,12 @@ export default function AdminPage() {
             <Button
               className="bg-indigo-600 text-white hover:bg-indigo-700"
               disabled={resumeMutation.isPending}
-              onClick={() => resumeTarget && resumeMutation.mutate(resumeTarget.id)}
+              onClick={() =>
+                resumeTarget &&
+                resumeMutation.mutate({ id: resumeTarget.id, cooldownDays: cooldownCount })
+              }
             >
-              {resumeMutation.isPending ? t['admin.resuming'] : t['admin.resume']}
+              {resumeMutation.isPending ? t['admin.scheduling'] : resumeButtonLabel}
             </Button>
           </DialogFooter>
         </DialogContent>

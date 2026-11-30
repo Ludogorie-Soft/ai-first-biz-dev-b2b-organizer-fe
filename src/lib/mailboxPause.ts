@@ -8,6 +8,19 @@ export interface MailboxPauseInfo {
   paused_bounce_rate: number | string | null
   paused_bounced_count: number | null
   paused_total_count: number | null
+  /** Saved wait, in days, before this mailbox sends again after a bounce pause. */
+  bounce_cooldown_days?: number | null
+  /** When a scheduled restart will clear the pause. Null until an admin sets one. */
+  resume_at?: string | null
+}
+
+/** Wait options an admin can choose before a bounce-paused mailbox sends again. */
+export const BOUNCE_COOLDOWN_DAY_OPTIONS = [1, 2, 3, 4, 5, 10] as const
+export const DEFAULT_BOUNCE_COOLDOWN_DAYS = 1
+
+export function cooldownDaysOf(mb: MailboxPauseInfo): number {
+  const days = Number(mb.bounce_cooldown_days)
+  return (BOUNCE_COOLDOWN_DAY_OPTIONS as readonly number[]).includes(days) ? days : DEFAULT_BOUNCE_COOLDOWN_DAYS
 }
 
 /** Hard-bounce rate above which a mailbox is auto-paused (API: HARD_BOUNCE_THRESHOLD). */
@@ -33,4 +46,12 @@ export function pauseReasonText(mb: MailboxPauseInfo, t: Record<TranslationKey, 
 export function pausedSinceText(mb: MailboxPauseInfo, t: Record<TranslationKey, string>): string {
   if (!mb.paused_at) return ''
   return t['mailboxPause.since'].replace('{date}', new Date(mb.paused_at).toLocaleString())
+}
+
+/** When sending is scheduled to restart, or empty when it is not. */
+export function resumesAtText(mb: MailboxPauseInfo, t: Record<TranslationKey, string>): string {
+  if (!mb.resume_at) return ''
+  const at = new Date(mb.resume_at)
+  if (Number.isNaN(at.getTime())) return ''
+  return t['mailboxPause.resumesAt'].replace('{date}', at.toLocaleString())
 }

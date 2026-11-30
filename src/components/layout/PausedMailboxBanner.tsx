@@ -7,7 +7,7 @@ import { getMailboxes } from '@/lib/api'
 import { queryKeys } from '@/lib/queryKeys'
 import { useTranslations } from '@/hooks/useTranslations'
 import { useAuth } from '@/hooks/useAuth'
-import { pauseReasonText, pausedSinceText, type MailboxPauseInfo } from '@/lib/mailboxPause'
+import { pauseReasonText, pausedSinceText, resumesAtText, type MailboxPauseInfo } from '@/lib/mailboxPause'
 
 interface MailboxRow extends MailboxPauseInfo {
   id: string
@@ -50,6 +50,7 @@ export function PausedMailboxBanner() {
               <span className="font-medium">{t['mailboxPause.reasonLabel']}</span> {pauseReasonText(mb, t)}
             </p>
             <p>{t['mailboxPause.queuedKept']}</p>
+            {resumesAtText(mb, t) && <p>{resumesAtText(mb, t)}</p>}
             {isGlobalAdmin ? (
               <p>
                 <Link href="/admin" className="font-medium underline hover:text-red-950">

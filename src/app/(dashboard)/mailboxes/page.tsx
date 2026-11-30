@@ -35,7 +35,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
-import { pauseReasonText, pausedSinceText, type MailboxPauseInfo } from '@/lib/mailboxPause'
+import { pauseReasonText, pausedSinceText, resumesAtText, type MailboxPauseInfo } from '@/lib/mailboxPause'
 
 interface Mailbox extends MailboxPauseInfo {
   id: string
@@ -307,6 +307,7 @@ export default function MailboxesPage() {
                       <p className="mt-1 max-w-xs text-xs text-red-700">
                         <span className="font-medium">{t['mailboxPause.reasonLabel']}</span>{' '}
                         {pauseReasonText(mb, t)} {pausedSinceText(mb, t)}
+                        {resumesAtText(mb, t) && <> {resumesAtText(mb, t)}</>}
                       </p>
                     )}
                   </TableCell>
