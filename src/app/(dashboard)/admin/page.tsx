@@ -21,6 +21,7 @@ import {
   cooldownDaysOf,
   pauseReasonText,
   pausedSinceText,
+  resumeAtFromPause,
   resumesAtText,
   type MailboxPauseInfo,
 } from '@/lib/mailboxPause'
@@ -183,11 +184,15 @@ export default function AdminPage() {
   const resumeMutation = useMutation({
     mutationFn: ({ id, cooldownDays: days }: { id: string; cooldownDays: number }) =>
       resumeAdminMailbox(id, days),
-    onSuccess: (result: { resume_at?: string }) => {
+    onSuccess: (result: { resume_at?: string; resumed_now?: boolean; rescheduled_jobs?: number }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.mailboxLimits })
       queryClient.invalidateQueries({ queryKey: queryKeys.mailboxes.all })
-      const date = result?.resume_at ? new Date(result.resume_at).toLocaleString() : ''
-      toast.success(t['admin.resumed'].replace('{date}', date))
+      if (result?.resumed_now) {
+        toast.success(t['admin.resumedNow'].replace('{count}', String(result.rescheduled_jobs ?? 0)))
+      } else {
+        const date = result?.resume_at ? new Date(result.resume_at).toLocaleString() : ''
+        toast.success(t['admin.resumed'].replace('{date}', date))
+      }
       setResumeTarget(null)
     },
     onError: () => toast.error(t['common.error']),
@@ -208,10 +213,11 @@ export default function AdminPage() {
   const cooldownCount = Number(cooldownDays)
   const resumeWaitLabel = (count: number) =>
     (count === 1 ? t['admin.resumeWaitDay'] : t['admin.resumeWaitDays']).replace('{count}', String(count))
-  const resumeButtonLabel =
-    cooldownCount === 1
-      ? t['admin.resumeInDay'].replace('{count}', cooldownDays)
-      : t['admin.resumeInDays'].replace('{count}', cooldownDays)
+  const restartAt = resumeTarget ? resumeAtFromPause(resumeTarget.paused_at, cooldownCount) : null
+  const waitElapsed = restartAt != null && restartAt.getTime() <= Date.now()
+  const resumeButtonLabel = waitElapsed
+    ? t['admin.resume']
+    : t['admin.resumeOn'].replace('{date}', restartAt ? restartAt.toLocaleString() : '')
 
   return (
     <div>
@@ -499,8 +505,12 @@ export default function AdminPage() {
                 {pauseReasonText(resumeTarget, t)}
               </p>
               <p>{t['admin.resumeConfirmDesc'].replace('{email}', resumeTarget.email)}</p>
-              {resumesAtText(resumeTarget, t) && (
-                <p className="text-slate-700">{resumesAtText(resumeTarget, t)}</p>
+              {restartAt && (
+                <p className="text-slate-700">
+                  {waitElapsed
+                    ? t['admin.resumeWaitElapsed']
+                    : t['mailboxPause.resumesAt'].replace('{date}', restartAt.toLocaleString())}
+                </p>
               )}
               <div className="space-y-1.5">
                 <Label htmlFor="bounce-cooldown">{t['admin.resumeWaitLabel']}</Label>

@@ -23,6 +23,15 @@ export function cooldownDaysOf(mb: MailboxPauseInfo): number {
   return (BOUNCE_COOLDOWN_DAY_OPTIONS as readonly number[]).includes(days) ? days : DEFAULT_BOUNCE_COOLDOWN_DAYS
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** When sending may restart: the wait is counted from when the mailbox was blocked. */
+export function resumeAtFromPause(pausedAt: string | null | undefined, days: number, now = new Date()): Date {
+  const parsed = pausedAt ? new Date(pausedAt) : now
+  const start = Number.isNaN(parsed.getTime()) ? now : parsed
+  return new Date(start.getTime() + days * DAY_MS)
+}
+
 /** Hard-bounce rate above which a mailbox is auto-paused (API: HARD_BOUNCE_THRESHOLD). */
 export const BOUNCE_PAUSE_THRESHOLD_PERCENT = 5
 
