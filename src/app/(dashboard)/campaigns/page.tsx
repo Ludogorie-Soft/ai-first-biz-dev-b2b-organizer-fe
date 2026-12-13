@@ -139,7 +139,7 @@ export default function CampaignsPage() {
                   onClick={() => router.push(`/campaigns/${campaign.id}`)}
                 >
                   <TableCell className="font-medium text-slate-900">
-                    {campaign.name}
+                    {campaign.name?.trim() || '—'}
                   </TableCell>
                   <TableCell>
                     <StatusBadge

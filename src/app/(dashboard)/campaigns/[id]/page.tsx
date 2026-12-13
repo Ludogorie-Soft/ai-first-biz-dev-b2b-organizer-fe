@@ -328,7 +328,7 @@ export default function CampaignDetailPage() {
       </div>
 
       <PageHeader
-        title={campaign?.name ?? ''}
+        title={campaign?.name?.trim() || '—'}
         action={
           <div className="flex items-center gap-3">
             {campaign && (

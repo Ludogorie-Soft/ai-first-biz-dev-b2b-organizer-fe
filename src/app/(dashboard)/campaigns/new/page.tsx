@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -10,7 +11,7 @@ import { toast } from 'sonner'
 import { ArrowLeft } from 'lucide-react'
 import { createCampaign, getTargetGroups, getSequences, getMailboxes } from '@/lib/api'
 import { friendlyWarmupErrorMessage } from '@/lib/friendlyWarmup'
-import { emptySequenceErrorMessage } from '@/lib/sequenceSteps'
+import { emptySequenceErrorMessage, sequenceStepCount } from '@/lib/sequenceSteps'
 import { queryKeys } from '@/lib/queryKeys'
 import { useTranslations } from '@/hooks/useTranslations'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -29,7 +30,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 
 const schema = z.object({
-  name: z.string().min(1),
+  name: z.string().trim(),
   description: z.string().optional(),
   target_group_id: z.string().min(1),
   sequence_ids: z.array(z.string()).min(1),
@@ -41,19 +42,29 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>
 
 interface TargetGroup { id: string; name: string }
-interface Sequence { id: string; name: string }
+interface Sequence {
+  id: string
+  name: string
+  sequence_steps?: { id: string }[] | null
+  step_count?: number | null
+}
 interface Mailbox { id: string; email: string; status: string; friendly_warmup_pending?: boolean }
 
 export default function NewCampaignPage() {
   const t = useTranslations()
   const router = useRouter()
 
-  const { data: tgData } = useQuery({ queryKey: queryKeys.targetGroups.all, queryFn: getTargetGroups })
-  const { data: seqData } = useQuery({ queryKey: queryKeys.sequences.all, queryFn: getSequences })
-  const { data: mbData } = useQuery({ queryKey: queryKeys.mailboxes.all, queryFn: getMailboxes })
+  const { data: tgData, isSuccess: targetGroupsReady } = useQuery({ queryKey: queryKeys.targetGroups.all, queryFn: getTargetGroups })
+  const { data: seqData, isSuccess: sequencesReady } = useQuery({ queryKey: queryKeys.sequences.all, queryFn: getSequences })
+  const { data: mbData, isSuccess: mailboxesReady } = useQuery({ queryKey: queryKeys.mailboxes.all, queryFn: getMailboxes })
 
   const targetGroups: TargetGroup[] = tgData?.target_groups || tgData || []
-  const sequences: Sequence[] = seqData?.sequences || seqData || []
+  const sequences: Sequence[] = [...(seqData?.sequences || seqData || [])].sort((a: Sequence, b: Sequence) => {
+    const aEmpty = sequenceStepCount(a) === 0
+    const bEmpty = sequenceStepCount(b) === 0
+    if (aEmpty === bEmpty) return 0
+    return aEmpty ? 1 : -1
+  })
   const mailboxes: Mailbox[] = mbData?.mailboxes || mbData || []
 
   const {
@@ -64,14 +75,41 @@ export default function NewCampaignPage() {
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { mailbox_ids: [], sequence_ids: [], send_on_weekends: false, is_warmup: false },
+    defaultValues: { name: '', mailbox_ids: [], sequence_ids: [], send_on_weekends: false, is_warmup: false },
   })
+
+  const didPreset = useRef({ targetGroup: false, sequence: false, mailbox: false })
 
   const selectedMailboxIds = watch('mailbox_ids')
   const sendOnWeekends = watch('send_on_weekends')
   const isWarmup = watch('is_warmup')
   const selectedTargetGroupId = watch('target_group_id')
   const selectedSequenceIds = watch('sequence_ids')
+
+  useEffect(() => {
+    if (!targetGroupsReady || didPreset.current.targetGroup) return
+    didPreset.current.targetGroup = true
+    if (targetGroups.length === 1) {
+      setValue('target_group_id', targetGroups[0].id, { shouldValidate: true })
+    }
+  }, [targetGroupsReady, targetGroups, setValue])
+
+  useEffect(() => {
+    if (!sequencesReady || didPreset.current.sequence) return
+    didPreset.current.sequence = true
+    const selectable = sequences.filter((seq) => sequenceStepCount(seq) > 0)
+    if (selectable.length === 1) {
+      setValue('sequence_ids', [selectable[0].id], { shouldValidate: true })
+    }
+  }, [sequencesReady, sequences, setValue])
+
+  useEffect(() => {
+    if (!mailboxesReady || didPreset.current.mailbox) return
+    didPreset.current.mailbox = true
+    if (mailboxes.length === 1) {
+      setValue('mailbox_ids', [mailboxes[0].id], { shouldValidate: true })
+    }
+  }, [mailboxesReady, mailboxes, setValue])
 
   const mutation = useMutation({
     mutationFn: createCampaign,
@@ -109,7 +147,10 @@ export default function NewCampaignPage() {
         <CardContent className="p-6">
           <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-5">
             <div className="space-y-1.5">
-              <Label htmlFor="name">{t['campaigns.name']}</Label>
+              <Label htmlFor="name">
+                {t['campaigns.name']}{' '}
+                <span className="text-slate-400 font-normal">({t['common.optional']})</span>
+              </Label>
               <Input id="name" {...register('name')} className={errors.name ? 'border-red-300' : ''} />
               {errors.name && <p className="text-xs text-red-500">{errors.name.message}</p>}
             </div>
@@ -145,7 +186,12 @@ export default function NewCampaignPage() {
 
             <div className="space-y-1.5">
               <Label>{t['campaigns.sequence']}</Label>
-              <Select onValueChange={(v: string | null) => { if (v) setValue('sequence_ids', [v], { shouldValidate: true }) }}>
+              <Select onValueChange={(v: string | null) => {
+                if (!v) return
+                const seq = sequences.find((s) => s.id === v)
+                if (!seq || sequenceStepCount(seq) === 0) return
+                setValue('sequence_ids', [v], { shouldValidate: true })
+              }}>
                 <SelectTrigger className={errors.sequence_ids ? 'border-red-300' : ''}>
                   <span className={selectedSequenceIds?.[0] ? 'text-slate-900' : 'text-slate-400'}>
                     {selectedSequenceIds?.[0]
@@ -154,11 +200,14 @@ export default function NewCampaignPage() {
                   </span>
                 </SelectTrigger>
                 <SelectContent>
-                  {sequences.map((seq) => (
-                    <SelectItem key={seq.id} value={seq.id}>
-                      {seq.name}
-                    </SelectItem>
-                  ))}
+                  {sequences.map((seq) => {
+                    const empty = sequenceStepCount(seq) === 0
+                    return (
+                      <SelectItem key={seq.id} value={seq.id} disabled={empty}>
+                        {empty ? `${seq.name} — ${t['campaigns.sequenceNoSteps']}` : seq.name}
+                      </SelectItem>
+                    )
+                  })}
                 </SelectContent>
               </Select>
               {errors.sequence_ids && <p className="text-xs text-red-500">{errors.sequence_ids.message}</p>}

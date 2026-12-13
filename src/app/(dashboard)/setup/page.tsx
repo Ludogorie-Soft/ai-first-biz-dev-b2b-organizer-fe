@@ -29,7 +29,7 @@ const steps = [
 export default function SetupPage() {
   const t = useTranslations()
   const router = useRouter()
-  const { isLoading, isComplete, completion } = useSetupStatus()
+  const { isLoading, isComplete, completion, sequenceHref } = useSetupStatus()
 
   useEffect(() => {
     if (!isLoading && isComplete) {
@@ -68,6 +68,7 @@ export default function SetupPage() {
       <div className="space-y-3 max-w-2xl">
         {steps.map((step) => {
           const isStepComplete = completion[step.key]
+          const href = step.key === 'sequence' ? sequenceHref : step.href
           return (
             <Card key={step.key}>
               <CardContent className="flex items-start justify-between gap-4 py-5">
@@ -91,7 +92,7 @@ export default function SetupPage() {
                     variant="outline"
                     size="sm"
                     className="shrink-0"
-                    onClick={() => handleAddNow(step.href)}
+                    onClick={() => handleAddNow(href)}
                   >
                     {t['setup.addNow']}
                     <ExternalLink className="ml-2 h-4 w-4" />

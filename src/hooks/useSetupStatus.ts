@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getMailboxes, getSequences } from '@/lib/api'
 import { queryKeys } from '@/lib/queryKeys'
+import { sequenceStepCount } from '@/lib/sequenceSteps'
 import { useCompanyStore } from '@/stores/companyStore'
 
 export function useSetupStatus() {
@@ -23,14 +24,21 @@ export function useSetupStatus() {
   const isLoading = !activeCompanyId || mailboxesLoading || sequencesLoading
 
   const mailboxes = mailboxesData?.mailboxes || mailboxesData || []
-  const sequences = sequencesData?.sequences || sequencesData || []
+  const sequences: { id: string; sequence_steps?: unknown[] | null; step_count?: number | null }[] =
+    sequencesData?.sequences || sequencesData || []
+
+  const sequenceWithStep = sequences.some((seq) => sequenceStepCount(seq) > 0)
+  const sequenceNeedingStep = sequences.find((seq) => sequenceStepCount(seq) === 0)
 
   const completion = {
     mailbox: mailboxes.length > 0,
-    sequence: sequences.length > 0,
+    sequence: sequenceWithStep,
   }
 
   const isComplete = completion.mailbox && completion.sequence
+  const sequenceHref = sequenceNeedingStep
+    ? `/sequences/${sequenceNeedingStep.id}`
+    : '/sequences/new'
 
-  return { isLoading, isComplete, completion }
+  return { isLoading, isComplete, completion, sequenceHref }
 }

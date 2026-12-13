@@ -64,6 +64,7 @@ export default function NewSequencePage() {
           <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-5">
             <div className="space-y-1.5">
               <Label htmlFor="name">{t['sequences.name']}</Label>
+              <p className="text-xs text-slate-400">{t['sequences.nameHint']}</p>
               <Input
                 id="name"
                 {...register('name')}
