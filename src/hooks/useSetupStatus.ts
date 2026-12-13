@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { getMailboxes, getSequences, getTargetGroups } from '@/lib/api'
+import { getMailboxes, getSequences } from '@/lib/api'
 import { queryKeys } from '@/lib/queryKeys'
 import { useCompanyStore } from '@/stores/companyStore'
 
@@ -20,25 +20,17 @@ export function useSetupStatus() {
     enabled: !!activeCompanyId,
   })
 
-  const { data: targetGroupsData, isLoading: targetGroupsLoading } = useQuery({
-    queryKey: [...queryKeys.targetGroups.all, activeCompanyId],
-    queryFn: getTargetGroups,
-    enabled: !!activeCompanyId,
-  })
-
-  const isLoading = !activeCompanyId || mailboxesLoading || sequencesLoading || targetGroupsLoading
+  const isLoading = !activeCompanyId || mailboxesLoading || sequencesLoading
 
   const mailboxes = mailboxesData?.mailboxes || mailboxesData || []
   const sequences = sequencesData?.sequences || sequencesData || []
-  const targetGroups = targetGroupsData?.target_groups || targetGroupsData || []
 
   const completion = {
     mailbox: mailboxes.length > 0,
     sequence: sequences.length > 0,
-    targetGroup: targetGroups.length > 0,
   }
 
-  const isComplete = completion.mailbox && completion.sequence && completion.targetGroup
+  const isComplete = completion.mailbox && completion.sequence
 
   return { isLoading, isComplete, completion }
 }

@@ -481,8 +481,6 @@ export const en = {
   'setup.step.mailboxDesc': 'The email address used to send campaign messages to your contacts.',
   'setup.step.sequence': 'Sequence',
   'setup.step.sequenceDesc': 'A series of emails sent automatically to contacts over time.',
-  'setup.step.targetGroup': 'Target Group',
-  'setup.step.targetGroupDesc': 'A way to organize campaigns — you can run many campaigns against the same target group.',
   'setup.addNow': 'Add now',
   'setup.allDone': 'All done! Redirecting...',
 } as const

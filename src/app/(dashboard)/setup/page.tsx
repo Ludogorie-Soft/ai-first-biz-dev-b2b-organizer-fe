@@ -24,12 +24,6 @@ const steps = [
     descKey: 'setup.step.sequenceDesc' as TranslationKey,
     href: '/sequences/new',
   },
-  {
-    key: 'targetGroup',
-    labelKey: 'setup.step.targetGroup' as TranslationKey,
-    descKey: 'setup.step.targetGroupDesc' as TranslationKey,
-    href: '/target-groups/new',
-  },
 ] as const
 
 export default function SetupPage() {
@@ -52,7 +46,7 @@ export default function SetupPage() {
       <div>
         <PageHeader title={t['setup.title']} description={t['setup.description']} />
         <div className="space-y-3 max-w-2xl">
-          {[1, 2, 3].map((i) => (
+          {[1, 2].map((i) => (
             <Skeleton key={i} className="h-20 w-full rounded-lg" />
           ))}
         </div>
