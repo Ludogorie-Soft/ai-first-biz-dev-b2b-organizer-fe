@@ -255,6 +255,13 @@ export const en = {
   'admin.limitsUpdated': 'Limits updated successfully',
   'admin.weeklyMustBeGteDaily': 'Weekly limit must be ≥ daily limit',
   'admin.limitsLoadError': 'Could not load email limits. Make sure the database migration has been applied.',
+  'admin.usersTab': 'Users',
+  'admin.noUsers': 'No registered users',
+  'admin.noUsersDesc': 'No users have registered yet.',
+  'admin.companyCount': 'Companies',
+  'admin.companyNames': 'Company names',
+  'admin.emailConfirmed': 'Email confirmed',
+  'admin.usersLoadError': 'Could not load users.',
   // Admin — send jobs
   'admin.jobs.navTitle': 'Send Jobs',
   'admin.jobs.title': 'Send Jobs',

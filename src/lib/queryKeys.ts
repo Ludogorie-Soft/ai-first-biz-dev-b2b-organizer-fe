@@ -4,6 +4,7 @@ export const queryKeys = {
     mailboxLimits: ['admin', 'mailbox-limits'] as const,
     jobs: (status: string) => ['admin', 'jobs', status] as const,
     campaign: (id: string) => ['admin', 'campaign', id] as const,
+    users: ['admin', 'users'] as const,
   },
   campaigns: {
     all: ['campaigns'] as const,

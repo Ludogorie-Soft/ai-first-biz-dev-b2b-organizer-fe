@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ShieldCheck, Pencil, Flame, AlertTriangle } from 'lucide-react'
+import { ShieldCheck, Pencil, Flame, AlertTriangle, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -15,6 +15,7 @@ import {
   updateMailboxEmailLimits,
   setAdminMailboxWarmup,
   resumeAdminMailbox,
+  getAdminUsers,
 } from '@/lib/api'
 import {
   BOUNCE_COOLDOWN_DAY_OPTIONS,
@@ -67,6 +68,14 @@ interface PendingMailbox {
   company_id: string
   company_name: string
   pending_campaign_count: number
+}
+
+interface AdminUser {
+  id: string
+  email: string
+  company_count: number
+  company_names: string
+  email_confirmed: boolean
 }
 
 interface MailboxLimit extends MailboxPauseInfo {
@@ -151,6 +160,12 @@ export default function AdminPage() {
     queryFn: getAdminMailboxLimits,
   })
   const mailboxLimits: MailboxLimit[] = limitsData || []
+
+  const { data: usersData, isLoading: usersLoading, isError: usersError } = useQuery({
+    queryKey: queryKeys.admin.users,
+    queryFn: getAdminUsers,
+  })
+  const adminUsers: AdminUser[] = usersData || []
 
   const {
     register,
@@ -264,6 +279,7 @@ export default function AdminPage() {
         <TabsList className="mb-6">
           <TabsTrigger value="pending-mailboxes">{t['admin.pendingMailboxesTab']}</TabsTrigger>
           <TabsTrigger value="email-limits">{t['admin.emailLimitsTab']}</TabsTrigger>
+          <TabsTrigger value="users">{t['admin.usersTab']}</TabsTrigger>
         </TabsList>
 
         {/* ── Tab 1: Pending Mailboxes ── */}
@@ -473,6 +489,71 @@ export default function AdminPage() {
                             <Pencil className="h-4 w-4" />
                           </Button>
                         </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* ── Tab 3: Users ── */}
+        <TabsContent value="users">
+          {usersLoading ? (
+            <div className="space-y-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : usersError ? (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-6 py-8 text-center">
+              <p className="text-sm font-medium text-red-700">{t['common.error']}</p>
+              <p className="mt-1 text-xs text-red-500">{t['admin.usersLoadError']}</p>
+            </div>
+          ) : adminUsers.length === 0 ? (
+            <EmptyState
+              title={t['admin.noUsers']}
+              description={t['admin.noUsersDesc']}
+              icon={<Users className="h-10 w-10 text-slate-300" />}
+            />
+          ) : (
+            <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-slate-50">
+                    <TableHead className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+                      {t['common.email']}
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+                      {t['admin.companyCount']}
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+                      {t['admin.companyNames']}
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+                      {t['admin.emailConfirmed']}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {adminUsers.map((user) => (
+                    <TableRow key={user.id}>
+                      <TableCell className="font-medium text-slate-900 text-sm">{user.email}</TableCell>
+                      <TableCell className="text-slate-700 text-sm">{user.company_count}</TableCell>
+                      <TableCell className="text-slate-500 text-sm">
+                        {user.company_names || '—'}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        <span
+                          className={
+                            user.email_confirmed
+                              ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200'
+                              : 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200'
+                          }
+                        >
+                          {user.email_confirmed ? t['common.yes'] : t['common.no']}
+                        </span>
                       </TableCell>
                     </TableRow>
                   ))}

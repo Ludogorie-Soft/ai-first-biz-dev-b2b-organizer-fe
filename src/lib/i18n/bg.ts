@@ -255,6 +255,13 @@ export const bg = {
   'admin.limitsUpdated': 'Лимитите са обновени успешно',
   'admin.weeklyMustBeGteDaily': 'Седмичният лимит трябва да е ≥ дневния лимит',
   'admin.limitsLoadError': 'Неуспешно зареждане на лимитите. Уверете се, че миграцията на базата данни е приложена.',
+  'admin.usersTab': 'Потребители',
+  'admin.noUsers': 'Няма регистрирани потребители',
+  'admin.noUsersDesc': 'Все още няма регистрирани потребители.',
+  'admin.companyCount': 'Брой компании',
+  'admin.companyNames': 'Компании',
+  'admin.emailConfirmed': 'Потвърден имейл',
+  'admin.usersLoadError': 'Неуспешно зареждане на потребителите.',
   // Admin — send jobs
   'admin.jobs.navTitle': 'Задачи за изпращане',
   'admin.jobs.title': 'Задачи за изпращане',
