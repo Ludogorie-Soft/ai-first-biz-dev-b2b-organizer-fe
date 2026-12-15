@@ -75,6 +75,10 @@ export const refreshSession = (refresh_token: string) =>
   api.post('/auth/refresh', { refresh_token }).then((r) => r.data)
 export const verifyEmail = (token: string) =>
   api.post('/auth/verify-email', { token }).then((r) => r.data)
+export const forgotPassword = (email: string) =>
+  api.post('/auth/forgot-password', { email }).then((r) => r.data)
+export const resetPassword = (token: string, password: string) =>
+  api.post('/auth/reset-password', { token, password }).then((r) => r.data)
 
 // Company (single — current active)
 export const getCompany = () => api.get('/company').then((r) => r.data)

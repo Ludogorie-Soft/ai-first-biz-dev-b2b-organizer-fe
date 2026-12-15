@@ -31,7 +31,7 @@ export function proxy(request: NextRequest) {
   }
 
   // Redirect authenticated users away from auth pages
-  if ((pathname === '/login' || pathname === '/register' || pathname === '/pending-approval' || pathname.startsWith('/accept-invite')) && isAuthenticated) {
+  if ((pathname === '/login' || pathname === '/register' || pathname === '/forgot-password' || pathname === '/pending-approval' || pathname.startsWith('/accept-invite')) && isAuthenticated) {
     return NextResponse.redirect(new URL('/setup', request.url))
   }
 

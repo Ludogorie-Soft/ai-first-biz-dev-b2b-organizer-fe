@@ -75,7 +75,12 @@ export default function LoginPage() {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="password">{t['auth.password']}</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">{t['auth.password']}</Label>
+            <Link href="/forgot-password" className="text-sm text-indigo-600 hover:underline">
+              {t['auth.forgotPassword']}
+            </Link>
+          </div>
           <Input
             id="password"
             type="password"
