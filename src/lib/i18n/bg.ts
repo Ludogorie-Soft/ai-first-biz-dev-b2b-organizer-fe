@@ -262,6 +262,9 @@ export const bg = {
   'admin.companyNames': 'Компании',
   'admin.emailConfirmed': 'Потвърден имейл',
   'admin.usersLoadError': 'Неуспешно зареждане на потребителите.',
+  'admin.approveEmail': 'Одобри имейл',
+  'admin.approvingEmail': 'Одобряване...',
+  'admin.emailApproved': 'Имейлът е одобрен. Потребителят може да влезе.',
   // Admin — send jobs
   'admin.jobs.navTitle': 'Задачи за изпращане',
   'admin.jobs.title': 'Задачи за изпращане',

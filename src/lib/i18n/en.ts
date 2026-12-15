@@ -262,6 +262,9 @@ export const en = {
   'admin.companyNames': 'Company names',
   'admin.emailConfirmed': 'Email confirmed',
   'admin.usersLoadError': 'Could not load users.',
+  'admin.approveEmail': 'Approve email',
+  'admin.approvingEmail': 'Approving...',
+  'admin.emailApproved': 'Email approved. The user can now sign in.',
   // Admin — send jobs
   'admin.jobs.navTitle': 'Send Jobs',
   'admin.jobs.title': 'Send Jobs',

@@ -16,6 +16,7 @@ import {
   setAdminMailboxWarmup,
   resumeAdminMailbox,
   getAdminUsers,
+  confirmAdminUserEmail,
 } from '@/lib/api'
 import {
   BOUNCE_COOLDOWN_DAY_OPTIONS,
@@ -166,6 +167,15 @@ export default function AdminPage() {
     queryFn: getAdminUsers,
   })
   const adminUsers: AdminUser[] = usersData || []
+
+  const approveEmailMutation = useMutation({
+    mutationFn: confirmAdminUserEmail,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.users })
+      toast.success(t['admin.emailApproved'])
+    },
+    onError: () => toast.error(t['common.error']),
+  })
 
   const {
     register,
@@ -534,6 +544,7 @@ export default function AdminPage() {
                     <TableHead className="text-xs font-medium text-slate-500 uppercase tracking-wide">
                       {t['admin.emailConfirmed']}
                     </TableHead>
+                    <TableHead />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -554,6 +565,20 @@ export default function AdminPage() {
                         >
                           {user.email_confirmed ? t['common.yes'] : t['common.no']}
                         </span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {!user.email_confirmed && (
+                          <Button
+                            size="sm"
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                            disabled={approveEmailMutation.isPending}
+                            onClick={() => approveEmailMutation.mutate(user.id)}
+                          >
+                            {approveEmailMutation.isPending && approveEmailMutation.variables === user.id
+                              ? t['admin.approvingEmail']
+                              : t['admin.approveEmail']}
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}

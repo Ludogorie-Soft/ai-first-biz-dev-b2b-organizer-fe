@@ -212,6 +212,8 @@ export const getAdminJobs = (status: AdminJobStatusFilter) =>
 export const getAdminCampaign = (id: string) =>
   api.get(`/admin/campaigns/${id}`).then((r) => r.data)
 export const getAdminUsers = () => api.get('/admin/users').then((r) => r.data)
+export const confirmAdminUserEmail = (id: string) =>
+  api.patch(`/admin/users/${id}/confirm-email`).then((r) => r.data)
 
 // Org management
 export const getInvitations = () => api.get('/org/invitations').then((r) => r.data)
